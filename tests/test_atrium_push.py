@@ -6,7 +6,6 @@ import socket
 import subprocess
 import sys
 import threading
-import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -103,7 +102,7 @@ def test_nothing_leaves_without_a_usable_key(token):
         atrium_push.envelope({"message": "Hello", "push_token": token})
 
 
-def test_through_the_whole_chain(iphone, monkeypatch):
+def test_through_the_whole_chain(iphone, monkeypatch, capsys):
     private, _, token = iphone
     arrived, status = [], [200]
 
@@ -138,8 +137,14 @@ def test_through_the_whole_chain(iphone, monkeypatch):
     status[0] = 429
     assert send(notification) == (429, {"message": "Push relay answered 429: daily limit reached"})
     count = len(arrived)
+    assert send(json.dumps({"message": "command_volume", "push_token": token}).encode()) == (201, {})
     assert send(b"not json")[0] == 400 and send(b'{"message":"open","push_token":"old"}')[0] == 400
     assert len(arrived) == count, "Without a key nothing may leave the home"
+    log = capsys.readouterr().out
+    assert [line.split(" ", 2)[2].split(" - ")[0] for line in log.splitlines()] == [
+        "Notification encrypted and passed on", "Push relay answered 429: daily limit reached",
+        "Command for the companion app, nothing to pass on", "Rejected: Not valid JSON", "Rejected: Registration without a key"]
+    assert "Laundry" not in log and "volume" not in log
     for s in servers:
         s.shutdown()
 
@@ -163,13 +168,17 @@ def test_says_goodbye_when_stopped():
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     app = subprocess.Popen([sys.executable, str(ROOT / "atrium_push" / "app" / "atrium_push.py")], env={
-        **os.environ, "ATRIUM_PUSH_CORE": f"http://127.0.0.1:{core.server_port}", "ATRIUM_PUSH_PORT": str(port)})
-    for _ in range(100):
-        if states:
+        **os.environ, "ATRIUM_PUSH_CORE": f"http://127.0.0.1:{core.server_port}", "ATRIUM_PUSH_PORT": str(port)},
+        stdout=subprocess.PIPE, text=True)
+    log = ""
+    for line in app.stdout:
+        log += line
+        if "Waiting" in line:
             break
-        time.sleep(0.1)
     app.terminate()
+    log += app.stdout.read()
     assert app.wait(timeout=10) == 0
+    assert log.count("Waiting for notifications") == 1 and log.index("Ready") < log.index("Waiting") < log.index("Stopped")
     first, last = states[0], states[-1]
     assert first[0] == "/states/sensor.atrium_push" and first[1]["attributes"]["ready"] is True
     assert first[1]["attributes"]["push_url"].endswith(f":{port}/push")

@@ -28,7 +28,8 @@ FOREIGN_COMMANDS = {"request_location_update", "clear_badge", "update_sensors", 
 
 
 def log(text):
-    print(time.strftime("%H:%M:%S"), text, flush=True)
+    """With the date: the log often covers several days. The time zone comes from Home Assistant (TZ, tzdata)."""
+    print(time.strftime("%Y-%m-%d %H:%M:%S"), text, flush=True)
 
 
 def envelope(notification):
@@ -94,8 +95,10 @@ class Handler(BaseHTTPRequestHandler):
             log(f"Rejected: {error}")
             return self._answer(400, {"message": str(error)})
         except ValueError:
+            log("Rejected: Not valid JSON")
             return self._answer(400, {"message": "Not valid JSON"})
         if content is None:
+            log("Command for the companion app, nothing to pass on")
             return self._answer(201, {})
         status, error = forward(device, content)
         log(error or "Notification encrypted and passed on")
@@ -129,7 +132,7 @@ def stop(*_):
 
 def keep_announcing():
     """Home Assistant forgets the sensor on every restart, so it is announced again every minute"""
-    last = None
+    last, explained = None, False
     while True:
         try:
             announce()
@@ -139,6 +142,10 @@ def keep_announcing():
         if state != last:
             log(state)
             last = state
+            if state.startswith("Ready") and not explained:
+                # Without this an app that works and one that does nothing look the same
+                log("Waiting for notifications. Each one sent while Atrium is closed adds a line here")
+                explained = True
         time.sleep(60)
 
 
