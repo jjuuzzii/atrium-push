@@ -1,7 +1,7 @@
 name: Atrium Push
-version: "0.1.0"
+version: "0.2.0"
 slug: atrium_push
-description: Verschlüsselte Mitteilungen für die iPhone-App Atrium
+description: End-to-end encrypted notifications for the Atrium iPhone app
 url: https://github.com/jjuuzzii/atrium-push
 stage: experimental
 arch:

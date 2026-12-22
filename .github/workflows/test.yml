@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: |
+          pip install --quiet pytest cryptography
+          python -m pytest -q tests
+      - name: Build the app
+        run: docker build --build-arg BUILD_VERSION=test -t atrium-push atrium_push
+      - name: Unit tests with the packages from Alpine
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo atrium-push \
+            sh -c "apk add --no-cache -q py3-pytest && python3 -m pytest -q -p no:cacheprovider tests"
+      - name: Start the app and a real Home Assistant
+        run: |
+          docker run -d --name app --network host -e ATRIUM_PUSH_RELAY=http://127.0.0.1:8098 atrium-push
+          docker run -d --name home --network host ghcr.io/home-assistant/home-assistant:stable
+          sleep 3
+          curl -fsS http://localhost:8099/ | grep test
+      - name: End to end
+        run: python tests/with_home_assistant.py || { docker logs app; docker logs home 2>&1 | tail -40; exit 1; }

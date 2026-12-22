@@ -1,44 +1,50 @@
 # Atrium Push
 
-Verschlüsselte Mitteilungen aus Home Assistant für die iPhone-App [Atrium](https://meinepferde.app/atrium/).
+**Notifications from your Home Assistant to your iPhone that nobody else can read.**
 
-> **Noch im Aufbau:** Die App lässt sich schon installieren. Mitteilungen kommen erst an, wenn eine Fassung von
-> Atrium erschienen ist, die sie unterstützt.
+Atrium Push is a small app for Home Assistant. It belongs to [Atrium](https://meinepferde.app/atrium/), the iPhone app
+for Home Assistant, and delivers notifications while Atrium is closed.
 
-Atrium braucht diese App nur für Mitteilungen bei geschlossener App. Für alles andere spricht Atrium direkt mit deinem
-Home Assistant.
+## Your privacy
 
-## Installieren
+🔒 **Locked at home.** Every notification is encrypted on your own Home Assistant, before it leaves your house.
 
-1. Repository hinzufügen:
+📱 **Opened only on your iPhone.** Only your iPhone has the key. We cannot read your notifications, and neither can
+Apple.
 
-   [![Repository in Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjjuuzzii%2Fatrium-push)
+🗑️ **Nothing is kept.** This app stores nothing and never writes your messages to its log.
 
-   Oder von Hand: im App-Store von Home Assistant oben rechts „Repositories“ öffnen und
-   `https://github.com/jjuuzzii/atrium-push` eintragen.
-2. **Atrium Push** installieren und starten. Einzustellen gibt es nichts.
-3. In Atrium unter **Einstellungen › Mitteilungen** die Mitteilungen einschalten.
+👀 **Open for everyone to check.** All of the code that handles your messages at home is in this repository.
 
-Voraussetzung ist Home Assistant OS, denn nur dort gibt es Apps (früher „Add-ons“).
+✋ **Only if you want it.** Atrium works without this app and without any server of ours. Nothing is sent until you turn
+on notifications in Atrium.
 
-## Wer was sieht
+### Why is a server involved at all?
 
-Apple stellt Mitteilungen nur zu, wenn sie vom Anbieter der App kommen. Deshalb führt der Weg über den Push-Dienst von
-Atrium. Diese App verschlüsselt jede Mitteilung vorher bei dir zu Hause, und nur dein iPhone kann sie öffnen.
+Apple only delivers notifications that come from the maker of an app. So your locked message takes this route:
 
-| | Push-Dienst | Apple |
-|---|---|---|
-| Titel, Text und Beilagen | nein | nein |
-| Welches Gerät, wann und ungefähr wie lang | ja | ja |
-| Ob eine Mitteilung eine frühere ersetzt | ja | ja |
-| IP-Adresse deines Anschlusses | ja | nicht von hier |
+```text
+Your Home Assistant  →  Atrium relay  →  Apple  →  Your iPhone
+     🔒 locks it         passes it on    delivers it   🔑 opens it
+```
 
-Die App speichert nichts und schreibt keine Texte ins Protokoll. Das genaue Format steht in
-[PROTOKOLL.md](PROTOKOLL.md).
+The relay and Apple only see that a locked message is on its way: for which device, when, and roughly how long it is.
+The relay also sees the internet address it came from, as every server does.
 
-## In short (English)
+## Install
 
-End-to-end encrypted push notifications from Home Assistant to the Atrium iPhone app. Add this repository to the app
-store of Home Assistant, install and start **Atrium Push**, then turn on notifications in Atrium. Messages are encrypted
-in your home; neither the push relay nor Apple can read them. Still in progress: a supporting version of Atrium has not
-been released yet.
+1. Add this repository to Home Assistant:
+
+   [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjjuuzzii%2Fatrium-push)
+
+2. Install **Atrium Push** and start it. There is nothing to configure.
+3. In Atrium, open **Settings › Privacy** and turn on notifications.
+
+If the button does not work, open the app store in Home Assistant, choose **Repositories** at the top right and add
+`https://github.com/jjuuzzii/atrium-push`.
+
+You need Home Assistant OS, because only it can run apps (formerly called add-ons), and Atrium 1.1 or newer.
+
+## For developers
+
+The exact format, including an example to check your own implementation against, is in [PROTOCOL.md](PROTOCOL.md).

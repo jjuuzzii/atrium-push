@@ -1,6 +1,6 @@
 FROM alpine:3.23
 
-ARG BUILD_VERSION=entwicklung
+ARG BUILD_VERSION=dev
 ENV ATRIUM_PUSH_VERSION=${BUILD_VERSION} PYTHONDONTWRITEBYTECODE=1
 
 RUN apk add --no-cache python3 py3-cryptography ca-certificates

@@ -1,13 +1,11 @@
 # Atrium Push
 
-Starte die App und schalte danach in Atrium unter **Einstellungen › Mitteilungen** die Mitteilungen ein. Einzustellen
-gibt es hier nichts.
+Start this app, then open **Settings › Privacy** in Atrium and turn on notifications. There is nothing to configure here.
 
-In Automationen verwendest du wie gewohnt `notify.mobile_app_…` mit dem Namen deines iPhones.
+In your automations, use `notify.mobile_app_…` with the name of your iPhone as usual.
 
-## Wenn nichts ankommt
+## If nothing arrives
 
-- **Läuft die App?** Im Protokoll steht „Bereit – Atrium findet diese App jetzt in Home Assistant“.
-- **„Anmeldung ohne Schlüssel“ im Protokoll:** Melde dich in Atrium neu für Mitteilungen an.
-- **„Push-Dienst nicht erreichbar“ im Protokoll:** Home Assistant kommt gerade nicht ins Internet, oder der Dienst ist
-  gestört.
+- **Is the app running?** Its log should say "Ready - Atrium can now find this app in Home Assistant".
+- **The log says "Registration without a key":** turn notifications in Atrium off and on again.
+- **The log says "Push relay not reachable":** Home Assistant has no internet connection right now, or the relay is down.

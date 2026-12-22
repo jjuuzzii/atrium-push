@@ -1,5 +1,9 @@
-# Änderungen
+# Changelog
+
+## 0.2.0
+
+- Everything is in English now, including logs and the protocol.
 
 ## 0.1.0
 
-- Erste Fassung: nimmt Mitteilungen von Home Assistant an und gibt sie verschlüsselt weiter.
+- First version: takes notifications from Home Assistant and passes them on encrypted.
