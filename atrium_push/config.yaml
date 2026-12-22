@@ -1,0 +1,13 @@
+name: Atrium Push
+version: "0.1.0"
+slug: atrium_push
+description: Verschlüsselte Mitteilungen für die iPhone-App Atrium
+url: https://github.com/jjuuzzii/atrium-push
+stage: experimental
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+homeassistant_api: true
+watchdog: http://[HOST]:[PORT:8099]/

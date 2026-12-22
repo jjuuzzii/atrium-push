@@ -1,0 +1,31 @@
+name: Prüfen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prüfungen
+        run: |
+          pip install --quiet pytest cryptography
+          python -m pytest -q pruefungen
+      - name: App bauen
+        run: docker build --build-arg BUILD_VERSION=pruefung -t atrium-push atrium_push
+      - name: App starten und ansprechen
+        run: |
+          docker run -d --name app -p 8099:8099 atrium-push
+          sleep 3
+          docker logs app
+          curl -fsS http://localhost:8099/ | grep pruefung
+      - name: Prüfungen mit den Paketen aus Alpine
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo atrium-push \
+            sh -c "apk add --no-cache -q py3-pytest && python3 -m pytest -q -p no:cacheprovider pruefungen"
