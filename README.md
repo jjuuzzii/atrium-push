@@ -5,6 +5,8 @@
 Atrium Push is a small app for Home Assistant. It belongs to [Atrium](https://meinepferde.app/atrium/), the iPhone app
 for Home Assistant, and delivers notifications while Atrium is closed.
 
+> **Coming soon:** you can already install this app. It starts working with Atrium 1.1, which is not released yet.
+
 ## Your privacy
 
 🔒 **Locked at home.** Every notification is encrypted on your own Home Assistant, before it leaves your house.

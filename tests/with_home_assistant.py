@@ -53,6 +53,10 @@ for _ in range(90):
 code = call("/api/onboarding/users", {"client_id": CLIENT, "name": "Test", "username": "test", "password": "test-1234",
                                       "language": "en"})["auth_code"]
 token = call("/auth/token", {"grant_type": "authorization_code", "code": code, "client_id": CLIENT}, form=True)["access_token"]
+for _ in range(60):  # right after onboarding, Home Assistant is still loading its integrations
+    if "mobile_app" in call("/api/config", token=token)["components"]:
+        break
+    time.sleep(1)
 private = X25519PrivateKey.generate()
 public = base64.urlsafe_b64encode(private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)).decode().rstrip("=")
 webhook = call("/api/mobile_app/registrations", {
