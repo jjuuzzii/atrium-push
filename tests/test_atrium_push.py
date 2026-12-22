@@ -1,8 +1,12 @@
 """Run with: python -m pytest -q tests"""
 import base64
 import json
+import os
+import socket
+import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -138,3 +142,36 @@ def test_through_the_whole_chain(iphone, monkeypatch):
     assert len(arrived) == count, "Without a key nothing may leave the home"
     for s in servers:
         s.shutdown()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no SIGTERM")
+def test_says_goodbye_when_stopped():
+    states = []
+
+    class Core(BaseHTTPRequestHandler):
+        def do_POST(self):
+            states.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *_):
+            pass
+
+    core = ThreadingHTTPServer(("127.0.0.1", 0), Core)
+    threading.Thread(target=core.serve_forever, daemon=True).start()
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    app = subprocess.Popen([sys.executable, str(ROOT / "atrium_push" / "app" / "atrium_push.py")], env={
+        **os.environ, "ATRIUM_PUSH_CORE": f"http://127.0.0.1:{core.server_port}", "ATRIUM_PUSH_PORT": str(port)})
+    for _ in range(100):
+        if states:
+            break
+        time.sleep(0.1)
+    app.terminate()
+    assert app.wait(timeout=10) == 0
+    first, last = states[0], states[-1]
+    assert first[0] == "/states/sensor.atrium_push" and first[1]["attributes"]["ready"] is True
+    assert first[1]["attributes"]["push_url"].endswith(f":{port}/push")
+    assert last[1]["state"] == "unavailable" and last[1]["attributes"]["ready"] is False and "push_url" not in last[1]["attributes"]
+    core.shutdown()

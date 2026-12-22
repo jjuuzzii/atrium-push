@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Tells Atrium when it stops or is uninstalled. Before, Atrium went on showing notifications as set up.
+
 ## 0.2.0
 
 - Everything is in English now, including logs and the protocol.

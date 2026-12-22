@@ -3,7 +3,7 @@
 ## Flow
 
 1. `sensor.atrium_push` in Home Assistant holds this app's address on the internal network (`push_url`) and the protocol
-   version (`protocol`).
+   version (`protocol`). `ready` is `true` while this app is running; when it stops, the sensor becomes `unavailable`.
 2. Atrium creates an X25519 key pair on the iPhone and gets a device id from the relay. The relay never learns the public
    key.
 3. Atrium registers as a mobile device through `POST /api/mobile_app/registrations`. `app_data` holds the `push_url` from
