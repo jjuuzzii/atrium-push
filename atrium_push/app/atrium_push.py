@@ -8,6 +8,7 @@ Nothing is stored, and no message text is written to the log.
 """
 import json
 import os
+import signal
 import socket
 import threading
 import time
@@ -19,8 +20,8 @@ from encryption import Invalid, encrypt, pack, read_token, replacement_id
 
 VERSION = os.environ.get("ATRIUM_PUSH_VERSION", "dev")
 RELAY = os.environ.get("ATRIUM_PUSH_RELAY", "https://api.meinepferde.app")
-CORE = "http://supervisor/core/api"
-PORT = 8099
+CORE = os.environ.get("ATRIUM_PUSH_CORE", "http://supervisor/core/api")
+PORT = int(os.environ.get("ATRIUM_PUSH_PORT", "8099"))
 LARGEST_REQUEST = 256 * 1024
 #: Commands for the official companion app that mean nothing to Atrium
 FOREIGN_COMMANDS = {"request_location_update", "clear_badge", "update_sensors", "update_widgets", "update_complications"}
@@ -104,15 +105,26 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def announce():
-    """sensor.atrium_push tells Atrium that this app is running and which address to register"""
-    content = json.dumps({"state": VERSION, "attributes": {
-        "friendly_name": "Atrium Push", "icon": "mdi:cellphone-lock", "protocol": 1,
-        "push_url": f"http://{socket.gethostname()}:{PORT}/push"}}).encode()
+def announce(ready=True, timeout=10):
+    """sensor.atrium_push tells Atrium whether this app is running and which address to register"""
+    attributes = {"friendly_name": "Atrium Push", "icon": "mdi:cellphone-lock", "protocol": 1, "ready": ready}
+    if ready:
+        attributes["push_url"] = f"http://{socket.gethostname()}:{PORT}/push"
+    content = json.dumps({"state": VERSION if ready else "unavailable", "attributes": attributes}).encode()
     request = urllib.request.Request(f"{CORE}/states/sensor.atrium_push", data=content, method="POST", headers={
         "Authorization": f"Bearer {os.environ.get('SUPERVISOR_TOKEN', '')}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=10):
+    with urllib.request.urlopen(request, timeout=timeout):
         pass
+
+
+def stop(*_):
+    """Home Assistant keeps the sensor after this app is gone, so say goodbye: stopped, updated or uninstalled"""
+    try:
+        announce(ready=False, timeout=3)
+        log("Stopped")
+    except OSError:
+        pass
+    os._exit(0)
 
 
 def keep_announcing():
@@ -132,5 +144,6 @@ def keep_announcing():
 
 if __name__ == "__main__":
     log(f"Atrium Push {VERSION}")
+    signal.signal(signal.SIGTERM, stop)
     threading.Thread(target=keep_announcing, daemon=True).start()
     ThreadingHTTPServer(("", PORT), Handler).serve_forever()
